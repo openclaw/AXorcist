@@ -4,6 +4,10 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-05
+
+**Highlights:** Align Commander with 0.3.1 so SwiftPM consumers resolve one CLI parser revision across AXorcist, Swabble and Peekaboo; harden release publishing against existing drafts.
+
 ### Fixed
 - Refuse release publishing when the tag already has a draft or published release, including interrupted uploads and drafts on later listing pages. Existing releases require explicit inspection before retrying.
 
