@@ -4,6 +4,9 @@ import Foundation
 
 /// Carbon menu modifier mask. Command is present unless bit 8 is set.
 func formatMenuItemShortcut(cmdChar: String, modifiers: Int?) -> String {
+    if cmdChar.isEmpty {
+        return ""
+    }
     var shortcut = ""
     if let modifiers {
         if modifiers & 4 != 0 {

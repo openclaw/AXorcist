@@ -5,7 +5,7 @@ All notable changes to AXorcist will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
-- Menu shortcuts decode the Carbon modifier mask, so a command shortcut reads `⌘S` instead of `S`. Thanks @SebTardif.
+- Menu shortcuts decode the Carbon modifier mask, so a command shortcut reads `⌘S` instead of `S`. An empty command character stays absent. Thanks @SebTardif.
 
 ## [0.2.4] - 2026-12-05
 

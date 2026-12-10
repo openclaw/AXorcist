@@ -10,5 +10,6 @@ struct MenuShortcutTests {
         #expect(formatMenuItemShortcut(cmdChar: "s", modifiers: 1) == "⇧⌘S")
         #expect(formatMenuItemShortcut(cmdChar: "s", modifiers: 9) == "⇧S")
         #expect(formatMenuItemShortcut(cmdChar: "s", modifiers: nil) == "S")
+        #expect(formatMenuItemShortcut(cmdChar: "", modifiers: 0) == "")
     }
 }
