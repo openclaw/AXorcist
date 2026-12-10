@@ -42,7 +42,7 @@ struct OmittedJSONDepthTests {
 
     @Test
     @MainActor
-    func omittedGroupStaysOnTheCurrentElementBeforeADeeperGroup() throws {
+    func `omitted group stays on the current element before a deeper group`() throws {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         app.finishLaunching()
