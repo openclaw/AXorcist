@@ -4,6 +4,9 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- A path step that omits `depth` searches the documented default of 3, not only the immediate children. Thanks @SebTardif.
+
 ## [0.2.4] - 2026-12-05
 
 **Highlights:** Align Commander with 0.3.1 so SwiftPM consumers resolve one CLI parser revision across AXorcist, Swabble and Peekaboo; harden release publishing against existing drafts.

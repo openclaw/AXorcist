@@ -89,6 +89,10 @@ public struct JSONPathHintComponent: Codable, Sendable {
     /// Default depth if not specified in JSON
     static let defaultDepthForSegment = 3
 
+    static func resolvedDepth(_ depth: Int?) -> Int {
+        depth ?? self.defaultDepthForSegment
+    }
+
     // MARK: Private
 
     // For Sendable conformance, all stored properties must be Sendable.

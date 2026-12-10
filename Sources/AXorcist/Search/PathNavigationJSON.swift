@@ -70,7 +70,7 @@ private func processJSONPathComponent(
         currentElementDescription: currentElement.briefDescription(option: .smart),
         criteriaToMatch: convertJSONPathComponentToCriteria(pathComponent),
         matchType: pathComponent.matchType ?? .exact,
-        maxDepth: pathComponent.depth ?? 1,
+        maxDepth: JSONPathHintComponent.resolvedDepth(pathComponent.depth),
         currentPathSegmentForLog: currentPathSegmentForLog,
         componentLogString: componentLogString)
     logJSONPathProcessing(context)
