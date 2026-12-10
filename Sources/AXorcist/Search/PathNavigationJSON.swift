@@ -133,11 +133,12 @@ private func processOmittedJSONPathComponent(_ context: JSONPathComponentContext
     }
     if let deeper = findDescendantMatch(
         in: context.currentElement,
-        criteria: context.criteriaToMatch,
-        matchType: context.matchType,
-        maxDepth: context.maxDepth,
-        pathComponentForLog: context.componentLogString,
-        skipCurrentElement: true)
+        request: DescendantMatch(
+            criteria: context.criteriaToMatch,
+            matchType: context.matchType,
+            maxDepth: context.maxDepth,
+            pathComponentForLog: context.componentLogString,
+            skipCurrentElement: true))
     {
         return deeper
     }
@@ -277,36 +278,38 @@ private func findMatchRecursively(
 
     return findDescendantMatch(
         in: rootElement,
-        criteria: criteria,
-        matchType: matchType,
-        maxDepth: maxDepth,
-        pathComponentForLog: pathComponentForLog,
-        skipCurrentElement: false)
+        request: DescendantMatch(
+            criteria: criteria,
+            matchType: matchType,
+            maxDepth: maxDepth,
+            pathComponentForLog: pathComponentForLog,
+            skipCurrentElement: false))
+}
+
+private struct DescendantMatch {
+    var criteria: [String: String]
+    var matchType: JSONPathHintComponent.MatchType
+    var maxDepth: Int
+    var pathComponentForLog: String
+    var skipCurrentElement: Bool
 }
 
 @MainActor
-private func findDescendantMatch(
-    in rootElement: Element,
-    criteria: [String: String],
-    matchType: JSONPathHintComponent.MatchType,
-    maxDepth: Int,
-    pathComponentForLog: String,
-    skipCurrentElement: Bool) -> Element?
-{
+private func findDescendantMatch(in rootElement: Element, request: DescendantMatch) -> Element? {
     var result: Element?
     traverseAXTree(
         from: rootElement,
-        maxDepth: maxDepth,
+        maxDepth: request.maxDepth,
         order: .breadthFirst)
     { element, depth in
-        if skipCurrentElement, depth == 0 {
+        if request.skipCurrentElement, depth == 0 {
             return .continue
         }
         if elementMatchesAllCriteriaJSON(
             element,
-            criteria: criteria,
-            matchType: matchType,
-            forPathComponent: pathComponentForLog)
+            criteria: request.criteria,
+            matchType: request.matchType,
+            forPathComponent: request.pathComponentForLog)
         {
             GlobalAXLogger.shared.log(AXLogEntry(
                 level: .info,
