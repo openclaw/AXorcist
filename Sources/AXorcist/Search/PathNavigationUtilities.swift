@@ -188,7 +188,7 @@ private func findMatch(
         matchType: component.matchType ?? .exact,
         matchAllCriteria: component.matchAllCriteria ?? true,
         stopAtFirstMatch: true,
-        maxDepth: JSONPathHintComponent.resolvedDepth(component.maxDepthForStep))
+        maxDepth: JSONPathHintComponent.locatorSearchDepth(for: component.maxDepthForStep))
 
     for child in children {
         searchVisitor.reset()
@@ -196,7 +196,7 @@ private func findMatch(
             element: child,
             visitor: searchVisitor,
             currentDepth: 0,
-            maxDepth: JSONPathHintComponent.resolvedDepth(component.maxDepthForStep),
+            maxDepth: JSONPathHintComponent.locatorSearchDepth(for: component.maxDepthForStep),
             traversalOptions: traversalOptions)
         if let foundElement = searchVisitor.foundElement {
             logMatch(component: component, element: foundElement, index: componentIndex)

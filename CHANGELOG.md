@@ -5,7 +5,7 @@ All notable changes to AXorcist will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
-- A path step that omits `depth` searches the documented default of 3, not only the immediate children. Thanks @SebTardif.
+- A path step that omits `depth` searches the documented default of 3, not only the immediate children. The locator starts one edge in, so that default stays three edges. Thanks @SebTardif.
 
 ## [0.2.4] - 2026-12-05
 
