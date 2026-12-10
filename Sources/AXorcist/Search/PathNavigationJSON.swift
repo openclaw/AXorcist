@@ -326,6 +326,6 @@ private func findDescendantMatch(in rootElement: Element, request: DescendantMat
 
     GlobalAXLogger.shared.log(AXLogEntry(
         level: .debug,
-        message: "PathNav/FMR: No match found in recursive search for component '\(pathComponentForLog)'"))
+        message: "PathNav/FMR: No match found in recursive search for component '\(request.pathComponentForLog)'"))
     return nil
 }
