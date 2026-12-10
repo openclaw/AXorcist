@@ -75,6 +75,9 @@ private func processJSONPathComponent(
         componentLogString: componentLogString)
     logJSONPathProcessing(context)
 
+    if pathComponent.depth == nil {
+        return processOmittedJSONPathComponent(context)
+    }
     if context.maxDepth > 1 {
         if let deepMatch = processDeepJSONPathComponent(context) {
             return deepMatch
@@ -108,6 +111,38 @@ private func logJSONPathProcessing(_ context: JSONPathComponentContext) {
         level: .debug,
         message: "PathNav/JPHN: Converted JSON component to criteria: \(context.criteriaToMatch). " +
             "MatchType: \(context.matchType.rawValue), MaxDepthForSearch: \(context.maxDepth)"))
+}
+
+@MainActor
+private func processOmittedJSONPathComponent(_ context: JSONPathComponentContext) -> Element? {
+    if let directChild = findMatchingChildJSON(
+        parentElement: context.currentElement,
+        criteriaToMatch: context.criteriaToMatch,
+        matchType: context.matchType,
+        pathComponentForLog: context.componentLogString)
+    {
+        return directChild
+    }
+    if let deeper = findDescendantMatch(
+        in: context.currentElement,
+        criteria: context.criteriaToMatch,
+        matchType: context.matchType,
+        maxDepth: context.maxDepth,
+        pathComponentForLog: context.componentLogString,
+        skipCurrentElement: true)
+    {
+        return deeper
+    }
+    if elementMatchesAllCriteriaJSON(
+        context.currentElement,
+        criteria: context.criteriaToMatch,
+        matchType: context.matchType,
+        forPathComponent: context.componentLogString)
+    {
+        return context.currentElement
+    }
+    logJSONPathFailure(context)
+    return nil
 }
 
 @MainActor
@@ -240,12 +275,33 @@ private func findMatchRecursively(
         message: "PathNav/FMR: Starting recursive search for component '\(pathComponentForLog)' " +
             "with maxDepth \(maxDepth) from [\(rootElement.briefDescription(option: ValueFormatOption.smart))]"))
 
+    return findDescendantMatch(
+        in: rootElement,
+        criteria: criteria,
+        matchType: matchType,
+        maxDepth: maxDepth,
+        pathComponentForLog: pathComponentForLog,
+        skipCurrentElement: false)
+}
+
+@MainActor
+private func findDescendantMatch(
+    in rootElement: Element,
+    criteria: [String: String],
+    matchType: JSONPathHintComponent.MatchType,
+    maxDepth: Int,
+    pathComponentForLog: String,
+    skipCurrentElement: Bool) -> Element?
+{
     var result: Element?
     traverseAXTree(
         from: rootElement,
         maxDepth: maxDepth,
         order: .breadthFirst)
     { element, depth in
+        if skipCurrentElement, depth == 0 {
+            return .continue
+        }
         if elementMatchesAllCriteriaJSON(
             element,
             criteria: criteria,
