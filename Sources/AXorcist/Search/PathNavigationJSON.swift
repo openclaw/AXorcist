@@ -123,6 +123,14 @@ private func processOmittedJSONPathComponent(_ context: JSONPathComponentContext
     {
         return directChild
     }
+    if elementMatchesAllCriteriaJSON(
+        context.currentElement,
+        criteria: context.criteriaToMatch,
+        matchType: context.matchType,
+        forPathComponent: context.componentLogString)
+    {
+        return context.currentElement
+    }
     if let deeper = findDescendantMatch(
         in: context.currentElement,
         criteria: context.criteriaToMatch,
@@ -132,14 +140,6 @@ private func processOmittedJSONPathComponent(_ context: JSONPathComponentContext
         skipCurrentElement: true)
     {
         return deeper
-    }
-    if elementMatchesAllCriteriaJSON(
-        context.currentElement,
-        criteria: context.criteriaToMatch,
-        matchType: context.matchType,
-        forPathComponent: context.componentLogString)
-    {
-        return context.currentElement
     }
     logJSONPathFailure(context)
     return nil
