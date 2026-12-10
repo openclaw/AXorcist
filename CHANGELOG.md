@@ -4,6 +4,9 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Menu shortcuts decode the Carbon modifier mask, so a command shortcut reads `⌘S` instead of `S`. Thanks @SebTardif.
+
 ## [0.2.4] - 2026-12-05
 
 **Highlights:** Align Commander with 0.3.1 so SwiftPM consumers resolve one CLI parser revision across AXorcist, Swabble and Peekaboo; harden release publishing against existing drafts.

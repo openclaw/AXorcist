@@ -2,6 +2,27 @@ import ApplicationServices
 import CoreGraphics
 import Foundation
 
+/// Carbon menu modifier mask. Command is present unless bit 8 is set.
+func formatMenuItemShortcut(cmdChar: String, modifiers: Int?) -> String {
+    var shortcut = ""
+    if let modifiers {
+        if modifiers & 4 != 0 {
+            shortcut += "⌃"
+        }
+        if modifiers & 2 != 0 {
+            shortcut += "⌥"
+        }
+        if modifiers & 1 != 0 {
+            shortcut += "⇧"
+        }
+        if modifiers & 8 == 0 {
+            shortcut += "⌘"
+        }
+    }
+    shortcut += cmdChar.uppercased()
+    return shortcut
+}
+
 // MARK: - Text and Label Attributes
 
 extension Element {
@@ -134,27 +155,7 @@ extension Element {
 
         // For menu items, construct from command character and modifiers
         if role() == "AXMenuItem", let cmdChar = menuItemCmdChar() {
-            var shortcut = ""
-
-            // Get modifiers and convert to CGEventFlags
-            if let modifiers = menuItemCmdModifiers() {
-                let flags = CGEventFlags(rawValue: UInt64(modifiers))
-
-                if flags.contains(.maskControl) {
-                    shortcut += "⌃"
-                }
-                if flags.contains(.maskAlternate) {
-                    shortcut += "⌥"
-                }
-                if flags.contains(.maskShift) {
-                    shortcut += "⇧"
-                }
-                if flags.contains(.maskCommand) {
-                    shortcut += "⌘"
-                }
-            }
-
-            shortcut += cmdChar.uppercased()
+            let shortcut = formatMenuItemShortcut(cmdChar: cmdChar, modifiers: menuItemCmdModifiers())
             return shortcut.isEmpty ? nil : shortcut
         }
 
