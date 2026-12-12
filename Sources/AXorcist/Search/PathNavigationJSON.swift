@@ -70,11 +70,14 @@ private func processJSONPathComponent(
         currentElementDescription: currentElement.briefDescription(option: .smart),
         criteriaToMatch: convertJSONPathComponentToCriteria(pathComponent),
         matchType: pathComponent.matchType ?? .exact,
-        maxDepth: pathComponent.depth ?? 1,
+        maxDepth: JSONPathHintComponent.resolvedDepth(pathComponent.depth),
         currentPathSegmentForLog: currentPathSegmentForLog,
         componentLogString: componentLogString)
     logJSONPathProcessing(context)
 
+    if pathComponent.depth == nil {
+        return processOmittedJSONPathComponent(context)
+    }
     if context.maxDepth > 1 {
         if let deepMatch = processDeepJSONPathComponent(context) {
             return deepMatch
@@ -108,6 +111,39 @@ private func logJSONPathProcessing(_ context: JSONPathComponentContext) {
         level: .debug,
         message: "PathNav/JPHN: Converted JSON component to criteria: \(context.criteriaToMatch). " +
             "MatchType: \(context.matchType.rawValue), MaxDepthForSearch: \(context.maxDepth)"))
+}
+
+@MainActor
+private func processOmittedJSONPathComponent(_ context: JSONPathComponentContext) -> Element? {
+    if let directChild = findMatchingChildJSON(
+        parentElement: context.currentElement,
+        criteriaToMatch: context.criteriaToMatch,
+        matchType: context.matchType,
+        pathComponentForLog: context.componentLogString)
+    {
+        return directChild
+    }
+    if elementMatchesAllCriteriaJSON(
+        context.currentElement,
+        criteria: context.criteriaToMatch,
+        matchType: context.matchType,
+        forPathComponent: context.componentLogString)
+    {
+        return context.currentElement
+    }
+    if let deeper = findDescendantMatch(
+        in: context.currentElement,
+        request: DescendantMatch(
+            criteria: context.criteriaToMatch,
+            matchType: context.matchType,
+            maxDepth: context.maxDepth,
+            pathComponentForLog: context.componentLogString,
+            skipCurrentElement: true))
+    {
+        return deeper
+    }
+    logJSONPathFailure(context)
+    return nil
 }
 
 @MainActor
@@ -240,17 +276,40 @@ private func findMatchRecursively(
         message: "PathNav/FMR: Starting recursive search for component '\(pathComponentForLog)' " +
             "with maxDepth \(maxDepth) from [\(rootElement.briefDescription(option: ValueFormatOption.smart))]"))
 
+    return findDescendantMatch(
+        in: rootElement,
+        request: DescendantMatch(
+            criteria: criteria,
+            matchType: matchType,
+            maxDepth: maxDepth,
+            pathComponentForLog: pathComponentForLog,
+            skipCurrentElement: false))
+}
+
+private struct DescendantMatch {
+    var criteria: [String: String]
+    var matchType: JSONPathHintComponent.MatchType
+    var maxDepth: Int
+    var pathComponentForLog: String
+    var skipCurrentElement: Bool
+}
+
+@MainActor
+private func findDescendantMatch(in rootElement: Element, request: DescendantMatch) -> Element? {
     var result: Element?
     traverseAXTree(
         from: rootElement,
-        maxDepth: maxDepth,
+        maxDepth: request.maxDepth,
         order: .breadthFirst)
     { element, depth in
+        if request.skipCurrentElement, depth == 0 {
+            return .continue
+        }
         if elementMatchesAllCriteriaJSON(
             element,
-            criteria: criteria,
-            matchType: matchType,
-            forPathComponent: pathComponentForLog)
+            criteria: request.criteria,
+            matchType: request.matchType,
+            forPathComponent: request.pathComponentForLog)
         {
             GlobalAXLogger.shared.log(AXLogEntry(
                 level: .info,
@@ -267,6 +326,6 @@ private func findMatchRecursively(
 
     GlobalAXLogger.shared.log(AXLogEntry(
         level: .debug,
-        message: "PathNav/FMR: No match found in recursive search for component '\(pathComponentForLog)'"))
+        message: "PathNav/FMR: No match found in recursive search for component '\(request.pathComponentForLog)'"))
     return nil
 }

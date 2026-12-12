@@ -116,6 +116,8 @@ Integer text in geometry/range parsing accepts the full signed range, including 
 
 Floating-point scanning converts complete scientific-notation tokens, retaining representable subnormal values and signed zero. Native attribute setters preserve numeric `NSNumber` values, including `0` and `1`, as CFNumber values; Boolean inputs remain CFBoolean values.
 
+Menu-item shortcuts decode the Carbon modifier mask, including its implicit Command modifier. Empty command characters do not produce a shortcut.
+
 ### AXPermissionHelpers
 
 Modern async/await API for accessibility permissions.
@@ -362,7 +364,7 @@ Navigate through UI hierarchies with path hints:
 Each path component supports:
 - `attribute` - What to match
 - `value` - Expected value
-- `depth` - Max search depth for this step (default: 3)
+- `depth` - Max search depth for this step (default: three edges). An omitted JSON step prefers a matching child, then the current element, then deeper descendants; explicit depths retain their existing search behavior.
 - `match_type` - How to match (default: exact)
 
 ## Available Commands
