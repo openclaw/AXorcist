@@ -4,6 +4,10 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.5] - 2026-12-12
+
+**Highlights:** Decode Carbon menu shortcut modifiers correctly and search the documented three edges when a path omits its depth.
+
 ### Fixed
 - Search the documented three edges when path depth is omitted, preserving existing shallow locator matches and child-first/current-element fallback behavior for JSON paths. Thanks @SebTardif.
 - Decode Carbon menu shortcut modifiers, including implicit Command, without rendering shortcuts for empty command characters. Thanks @SebTardif.
