@@ -4,6 +4,13 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Search the documented three edges when path depth is omitted, preserving existing shallow locator matches and child-first/current-element fallback behavior for JSON paths. Thanks @SebTardif.
+- Decode Carbon menu shortcut modifiers, including implicit Command, without rendering shortcuts for empty command characters. Thanks @SebTardif.
+
+### Changed
+- Update swift-log to 1.17.2 while retaining the existing Swift and macOS minimums.
+
 ## [0.2.4] - 2026-12-05
 
 **Highlights:** Align Commander with 0.3.1 so SwiftPM consumers resolve one CLI parser revision across AXorcist, Swabble and Peekaboo; harden release publishing against existing drafts.

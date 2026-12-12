@@ -183,24 +183,29 @@ private func findMatch(
     componentIndex: Int,
     traversalOptions: AXTraversalOptions) -> Element?
 {
-    let searchVisitor = SearchVisitor(
-        criteria: component.criteria,
-        matchType: component.matchType ?? .exact,
-        matchAllCriteria: component.matchAllCriteria ?? true,
-        stopAtFirstMatch: true,
-        maxDepth: component.maxDepthForStep ?? 1)
+    let maxDepth = JSONPathHintComponent.locatorSearchDepth(for: component.maxDepthForStep)
+    // Preserve existing shallow matches before extending an omitted depth.
+    let searchDepths = component.maxDepthForStep == nil ? [1, maxDepth] : [maxDepth]
+    for searchDepth in searchDepths {
+        let searchVisitor = SearchVisitor(
+            criteria: component.criteria,
+            matchType: component.matchType ?? .exact,
+            matchAllCriteria: component.matchAllCriteria ?? true,
+            stopAtFirstMatch: true,
+            maxDepth: searchDepth)
 
-    for child in children {
-        searchVisitor.reset()
-        traverseAndSearch(
-            element: child,
-            visitor: searchVisitor,
-            currentDepth: 0,
-            maxDepth: component.maxDepthForStep ?? 1,
-            traversalOptions: traversalOptions)
-        if let foundElement = searchVisitor.foundElement {
-            logMatch(component: component, element: foundElement, index: componentIndex)
-            return foundElement
+        for child in children {
+            searchVisitor.reset()
+            traverseAndSearch(
+                element: child,
+                visitor: searchVisitor,
+                currentDepth: 0,
+                maxDepth: searchDepth,
+                traversalOptions: traversalOptions)
+            if let foundElement = searchVisitor.foundElement {
+                logMatch(component: component, element: foundElement, index: componentIndex)
+                return foundElement
+            }
         }
     }
 
