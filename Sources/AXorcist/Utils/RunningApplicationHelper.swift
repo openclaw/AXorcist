@@ -63,20 +63,20 @@ public struct RunningApplicationHelper {
     /// Get the frontmost application
     public static var frontmostApplication: NSRunningApplication? {
         #if canImport(AppKit)
-        return NSWorkspace.shared.frontmostApplication
+        NSWorkspace.shared.frontmostApplication
         #else
-        return nil
+        nil
         #endif
     }
 
     /// Get all currently running applications
     public static func allApplications() -> [NSRunningApplication] {
         #if canImport(AppKit)
-        return NSWorkspace.shared.runningApplications
+        NSWorkspace.shared.runningApplications
         #else
         // On non-AppKit platforms, we need to use different approach
         // For now, return empty array - could be enhanced with CGWindowListCopyWindowInfo
-        return []
+        []
         #endif
     }
 
@@ -157,18 +157,18 @@ public struct RunningApplicationHelper {
     /// Get a running application by its process ID
     public static func runningApplication(pid: pid_t) -> NSRunningApplication? {
         #if canImport(AppKit)
-        return self.allApplications().first { $0.processIdentifier == pid }
+        self.allApplications().first { $0.processIdentifier == pid }
         #else
-        return nil
+        nil
         #endif
     }
 
     /// Find applications by bundle identifier
     public static func applications(withBundleIdentifier bundleID: String) -> [NSRunningApplication] {
         #if canImport(AppKit)
-        return NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
         #else
-        return []
+        []
         #endif
     }
 
@@ -252,11 +252,11 @@ public struct RunningApplicationHelper {
     /// Check if an application is likely accessible for UI inspection
     public static func isAccessible(_ app: NSRunningApplication) -> Bool {
         #if canImport(AppKit)
-        return app.activationPolicy != .prohibited &&
+        app.activationPolicy != .prohibited &&
             app.processIdentifier > 0 &&
             app.bundleIdentifier != nil
         #else
-        return app.processIdentifier > 0
+        app.processIdentifier > 0
         #endif
     }
 }

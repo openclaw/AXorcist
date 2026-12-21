@@ -72,14 +72,12 @@ func getComputedAttributes(for element: Element) async -> [String: AttributeData
             source: .computed)
         GlobalAXLogger.shared.log(AXLogEntry(
             level: .debug,
-            message:
-            "getComputedAttributes: Computed name for element " +
+            message: "getComputedAttributes: Computed name for element " +
                 "\(element.briefDescription(option: .raw)) is '\(name)'."))
     } else {
         GlobalAXLogger.shared.log(AXLogEntry(
             level: .debug,
-            message:
-            "getComputedAttributes: Element \(element.briefDescription(option: .raw)) " +
+            message: "getComputedAttributes: Element \(element.briefDescription(option: .raw)) " +
                 "has no computed name."))
     }
 

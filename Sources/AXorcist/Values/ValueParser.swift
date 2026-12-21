@@ -173,19 +173,19 @@ private func makeAXValue(
 {
     switch targetAXValueType {
     case .cgPoint:
-        return try parseCGPoint(from: stringValue)
+        try parseCGPoint(from: stringValue)
     case .cgSize:
-        return try parseCGSize(from: stringValue)
+        try parseCGSize(from: stringValue)
     case .cgRect:
-        return try parseCGRect(from: stringValue)
+        try parseCGRect(from: stringValue)
     case .cfRange:
-        return try parseCFRange(from: stringValue)
+        try parseCFRange(from: stringValue)
     case .illegal:
         throw unsupportedValueType("AXValueType.illegal")
     case .axError:
         throw unsupportedValueType("AXValueType.axError")
     default:
-        return try parseDefaultAXValueType(from: stringValue, targetType: targetAXValueType)
+        try parseDefaultAXValueType(from: stringValue, targetType: targetAXValueType)
     }
 }
 
