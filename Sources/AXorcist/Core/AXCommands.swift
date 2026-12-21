@@ -671,8 +671,7 @@ public struct AXBatchCommand: Sendable {
 
     /// Array of commands to execute in sequence.
     ///
-    /// Commands are executed in the order they appear in this array.
-    /// If any command fails, the batch operation may continue or stop
-    /// depending on the configuration.
+    /// Commands run in order. A failed command contributes to the aggregate error
+    /// and the remaining commands still run.
     public let commands: [SubCommandEnvelope]
 }
