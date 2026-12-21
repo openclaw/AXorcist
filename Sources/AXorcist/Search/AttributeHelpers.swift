@@ -18,8 +18,7 @@ public func getElementAttributes(
     let requestingStr = attrNames.isEmpty ? "all" : attrNames.joined(separator: ", ")
     GlobalAXLogger.shared.log(AXLogEntry(
         level: .debug,
-        message:
-        "getElementAttributes called for element: \(element.briefDescription(option: .raw)), " +
+        message: "getElementAttributes called for element: \(element.briefDescription(option: .raw)), " +
             "requesting: \(requestingStr)"))
 
     let attributesToProcess = attrNames.isEmpty ? (element.attributeNames() ?? []) : attrNames
@@ -59,8 +58,7 @@ public func getElementAttributes(
 
     GlobalAXLogger.shared.log(AXLogEntry(
         level: .debug,
-        message:
-        "getElementAttributes finished for element: \(element.briefDescription(option: .raw)). " +
+        message: "getElementAttributes finished for element: \(element.briefDescription(option: .raw)). " +
             "Returning \(result.count) attributes."))
     return (result, [])
 }
@@ -77,8 +75,7 @@ public func getAllElementDataForAXpector(
     let allAttributeNames = element.attributeNames() ?? []
     GlobalAXLogger.shared.log(AXLogEntry(
         level: .debug,
-        message:
-        "getAllElementDataForAXpector: Fetching \(allAttributeNames.count) attributes for " +
+        message: "getAllElementDataForAXpector: Fetching \(allAttributeNames.count) attributes for " +
             "\(element.briefDescription(option: .raw))."))
 
     for attrName in allAttributeNames {
@@ -161,8 +158,7 @@ public func getElementFullDescription(
 
     GlobalAXLogger.shared.log(AXLogEntry(
         level: .debug,
-        message:
-        "getElementFullDescription finished for element: " +
+        message: "getElementFullDescription finished for element: " +
             "\(element.briefDescription(option: .raw)). Returning \(attributes.count) attributes."))
     return (attributes, [])
 }

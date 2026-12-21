@@ -1,37 +1,5 @@
-// CommandHandlers.swift - Command-specific handler functions
-
-import AppKit
 import AXorcist
 import Foundation
-
-/// Global variable to track input source for ping responses
-@MainActor var axorcInputSource: String = "STDIN"
-
-// MARK: - Command Handlers
-
-@MainActor
-func handlePerformActionCommand(
-    command: CommandEnvelope,
-    axorcist: AXorcist,
-    debugCLI: Bool,
-    traversalOptions: AXTraversalOptions) -> String
-{
-    guard command.actionName != nil else {
-        let errorResponse = HandlerResponse(data: nil, error: "performAction requires actionName")
-        return finalizeAndEncodeResponse(
-            commandId: command.commandId,
-            commandType: command.command.rawValue,
-            handlerResponse: errorResponse,
-            debugCLI: debugCLI,
-            commandDebugLogging: command.debugLogging)
-    }
-
-    return handleSimpleCommand(
-        command: command,
-        axorcist: axorcist,
-        debugCLI: debugCLI,
-        traversalOptions: traversalOptions)
-}
 
 @MainActor
 func handleBatchCommand(
@@ -57,91 +25,23 @@ func handleBatchCommand(
 }
 
 @MainActor
-func handlePingCommand(command: CommandEnvelope, debugCLI: Bool) -> String {
+func handlePingCommand(command: CommandEnvelope, inputSource: String, debugCLI: Bool) -> String {
     axDebugLog("Ping command received. Responding with structured response.")
-
-    // Extract message from payload if provided
     let message = command.payload?["message"] ?? ""
-
-    // Determine input source based on how we received the command
-    let formattedMessage = if axorcInputSource.hasPrefix("File: ") {
-        // For file input, test expects the file path in the message
-        "Ping handled by AXORCCommand. " + axorcInputSource
-    } else if axorcInputSource == "Direct argument" {
-        // For direct argument, test expects specific text
-        "Ping handled by AXORCCommand. Direct Argument Payload"
+    let source = if inputSource.hasPrefix("File: ") {
+        inputSource
+    } else if inputSource == "Direct argument" {
+        "Direct Argument Payload"
     } else {
-        // For STDIN
-        "Ping handled by AXORCCommand. Input source: STDIN"
+        "Input source: \(inputSource)"
     }
-
-    // Create a custom response structure that matches test expectations
-    struct PingResponse: Codable {
-        let commandID: String
-        let success: Bool
-        let status: String?
-        let message: String
-        let details: String?
-        let debugLogs: [String]?
-
-        enum CodingKeys: String, CodingKey {
-            case commandID = "command_id"
-            case success
-            case status
-            case message
-            case details
-            case debugLogs = "debug_logs"
-        }
-    }
-
-    let response = PingResponse(
-        commandID: command.commandId,
-        success: true,
+    let response = SimpleSuccessResponse(
+        commandId: command.commandId,
         status: "success",
-        message: formattedMessage,
+        message: "Ping handled by AXORCCommand. \(source)",
         details: message.isEmpty ? nil : message,
-        debugLogs: (debugCLI || command.debugLogging) ? GlobalAXLogger.shared.getLogsAsStrings() : nil)
-
-    // Use the same encoder settings as other responses
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.sortedKeys]
-    encoder.keyEncodingStrategy = .convertToSnakeCase
-
-    do {
-        let data = try encoder.encode(response)
-        return String(data: data, encoding: .utf8) ?? encodeErrorFallback(message: "Failed to encode ping response")
-    } catch {
-        return encodeErrorFallback(message: "Failed to encode ping response: \(error.localizedDescription)")
-    }
-}
-
-func handleNotImplementedCommand(command: CommandEnvelope, message: String, debugCLI: Bool) -> String {
-    let notImplementedResponse = HandlerResponse(data: nil, error: message)
-    return finalizeAndEncodeResponse(
-        commandId: command.commandId,
-        commandType: command.command.rawValue,
-        handlerResponse: notImplementedResponse,
-        debugCLI: debugCLI,
-        commandDebugLogging: command.debugLogging)
-}
-
-@MainActor
-func handleSimpleCommand(
-    command: CommandEnvelope,
-    axorcist: AXorcist,
-    debugCLI: Bool,
-    traversalOptions: AXTraversalOptions) -> String
-{
-    let handlerResponse = executeLibraryCommand(
-        command: command,
-        axorcist: axorcist,
-        traversalOptions: traversalOptions)
-    return finalizeAndEncodeResponse(
-        commandId: command.commandId,
-        commandType: command.command.rawValue,
-        handlerResponse: handlerResponse,
-        debugCLI: debugCLI,
-        commandDebugLogging: command.debugLogging)
+        debugLogs: debugCLI || command.debugLogging ? GlobalAXLogger.shared.getLogsAsStrings() : nil)
+    return encodeToJson(response) ?? encodeErrorFallback(message: "Failed to encode ping response")
 }
 
 @MainActor
@@ -150,29 +50,13 @@ private func encodeBatchConversionFailure(commandId: String) -> String {
         commandId: commandId,
         status: "error",
         message: "Failed to create AXCommand for Batch")
-    return encodeBatchQueryResponse(response, commandId: commandId)
+    return encodeBatchQueryResponse(response)
 }
 
 private func buildBatchResponse(commandId: String, axResponse: AXResponse) -> BatchQueryResponse {
-    if axResponse.status == "success" {
-        return buildSuccessBatchResponse(commandId: commandId, axResponse: axResponse)
+    if case let .error(message, _, _) = axResponse {
+        return BatchQueryResponse(commandId: commandId, status: "error", message: message)
     }
-
-    let errorMessage = axResponse.error?.message ?? "Batch operation failed with unknown error."
-    guard let payload = axResponse.payload?.value as? BatchResponsePayload else {
-        return BatchQueryResponse(commandId: commandId, status: "error", message: errorMessage, debugLogs: nil)
-    }
-
-    return BatchQueryResponse(
-        commandId: commandId,
-        status: "error",
-        message: errorMessage,
-        data: payload.results,
-        errors: payload.errors,
-        debugLogs: nil)
-}
-
-private func buildSuccessBatchResponse(commandId: String, axResponse: AXResponse) -> BatchQueryResponse {
     guard let payload = axResponse.payload?.value as? BatchResponsePayload else {
         return BatchQueryResponse(
             commandId: commandId,
@@ -189,13 +73,7 @@ private func buildSuccessBatchResponse(commandId: String, axResponse: AXResponse
         debugLogs: nil)
 }
 
-private func encodeBatchQueryResponse(
-    _ response: BatchQueryResponse,
-    commandId: String? = nil) -> String
-{
-    if let json = encodeToJson(response) {
-        return json
-    }
-    let identifier = commandId ?? response.commandId
-    return encodeErrorFallback(commandId: identifier, message: "Encoding batch response failed")
+private func encodeBatchQueryResponse(_ response: BatchQueryResponse) -> String {
+    encodeToJson(response) ??
+        encodeErrorFallback(commandId: response.commandId, message: "Encoding batch response failed")
 }

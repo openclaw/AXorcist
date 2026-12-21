@@ -1,28 +1,21 @@
-// CommandExecutor.swift - Main command executor that coordinates command processing
-
-import AppKit // For NSRunningApplication
+import ApplicationServices
 import AXorcist
 import Foundation
 
 @MainActor
-struct CommandExecutor {
-    // MARK: Internal
-
-    @MainActor
+enum CommandExecutor {
     static func execute(
         command: CommandEnvelope,
+        inputSource: String = "STDIN",
         axorcist: AXorcist,
         debugCLI: Bool,
         traversalOptions: AXTraversalOptions = .standard) -> String
     {
-        // The main AXORCCommand.run() now sets the global logging based on --debug.
-        // CommandExecutor.setupLogging can adjust detail level if command.debugLogging is true.
         let previousDetailLevel = self.setupDetailLevelForCommand(
             commandDebugLogging: command.debugLogging,
             cliDebug: debugCLI)
 
         defer {
-            // Restore only the detail level if it was changed.
             if let prevLevel = previousDetailLevel {
                 GlobalAXLogger.shared.detailLevel = prevLevel
             }
@@ -32,11 +25,34 @@ struct CommandExecutor {
             "Executing command: \(command.command) (ID: \(command.commandId)), "
                 + "cmdDebug: \(command.debugLogging), cliDebug: \(debugCLI)")
 
-        return self.processCommand(
-            command: command,
-            axorcist: axorcist,
+        let response: HandlerResponse
+        switch command.command {
+        case .ping:
+            return handlePingCommand(command: command, inputSource: inputSource, debugCLI: debugCLI)
+        case .batch:
+            return handleBatchCommand(
+                command: command, axorcist: axorcist, debugCLI: debugCLI, traversalOptions: traversalOptions)
+        case .stopObservation:
+            return self.handleStopObservationCommand(command: command, axorcist: axorcist, debugCLI: debugCLI)
+        case .isProcessTrusted:
+            return self.handleIsProcessTrustedCommand(command: command)
+        case .isAXFeatureEnabled:
+            return self.handleIsAXFeatureEnabledCommand(command: command)
+        case .setNotificationHandler, .removeNotificationHandler, .getElementDescription:
+            response = .failure(errorMessage: "\(command.command.rawValue) is not implemented in axorc")
+        case .performAction where command.actionName == nil:
+            response = .failure(errorMessage: "performAction requires actionName")
+        case .query, .getAttributes, .describeElement, .extractText, .getElementAtPoint, .getFocusedElement,
+             .setFocusedValue, .observe, .performAction, .collectAll:
+            response = self.executeLibraryCommand(
+                command, axorcist: axorcist, debugCLI: debugCLI, traversalOptions: traversalOptions)
+        }
+        return finalizeAndEncodeResponse(
+            commandId: command.commandId,
+            commandType: command.command.rawValue,
+            handlerResponse: response,
             debugCLI: debugCLI,
-            traversalOptions: traversalOptions)
+            commandDebugLogging: command.debugLogging)
     }
 
     static func stopObservations(axorcist: AXorcist) {
@@ -54,108 +70,30 @@ struct CommandExecutor {
         return previousDetailLevel
     }
 
-    private typealias DirectCommandHandler = @MainActor (
-        CommandEnvelope,
-        AXorcist,
-        Bool,
-        AXTraversalOptions) -> String
-    private static let simpleCommands: Set<CommandType> = [
-        .getFocusedElement,
-        .getAttributes,
-        .query,
-        .describeElement,
-        .extractText,
-        .getElementAtPoint,
-        .setFocusedValue,
-        .observe,
-    ]
-
-    private static let commandHandlers: [CommandType: DirectCommandHandler] = [
-        .performAction: handlePerformActionCommand,
-        .collectAll: handleCollectAllCommand,
-        .ping: { command, _, debugCLI, _ in handlePingCommand(command: command, debugCLI: debugCLI) },
-        .batch: handleBatchCommand,
-        .stopObservation: { command, axorcist, debugCLI, _ in
-            handleStopObservationCommand(command: command, axorcist: axorcist, debugCLI: debugCLI)
-        },
-        .isProcessTrusted: { command, _, _, _ in handleIsProcessTrustedCommand(command: command) },
-        .isAXFeatureEnabled: { command, _, _, _ in handleIsAXFeatureEnabledCommand(command: command) },
-    ]
-
-    private static let notImplementedCommands: Set<CommandType> = [
-        .setNotificationHandler,
-        .removeNotificationHandler,
-        .getElementDescription,
-    ]
-
-    @MainActor
-    private static func processCommand(
-        command: CommandEnvelope,
+    private static func executeLibraryCommand(
+        _ command: CommandEnvelope,
         axorcist: AXorcist,
         debugCLI: Bool,
-        traversalOptions: AXTraversalOptions) -> String
+        traversalOptions: AXTraversalOptions) -> HandlerResponse
     {
-        if self.simpleCommands.contains(command.command) {
-            return handleSimpleCommand(
-                command: command,
-                axorcist: axorcist,
-                debugCLI: debugCLI,
-                traversalOptions: traversalOptions)
+        if command.command == .collectAll {
+            axDebugLog("CollectAll called. debugCLI=\(debugCLI). Passing to axorcist.handleCollectAll.")
         }
-
-        if let handler = commandHandlers[command.command] {
-            return handler(command, axorcist, debugCLI, traversalOptions)
-        }
-
-        if self.notImplementedCommands.contains(command.command) {
-            return handleNotImplementedCommand(
-                command: command,
-                message: "\(command.command.rawValue) is not implemented in axorc",
-                debugCLI: debugCLI)
-        }
-
-        axErrorLog("Unhandled command: \(command.command.rawValue)")
-        return encodeErrorFallback(
-            commandId: command.commandId, message: "Unhandled command \(command.command.rawValue)")
-    }
-
-    @MainActor
-    private static func handleCollectAllCommand(
-        command: CommandEnvelope,
-        axorcist: AXorcist,
-        debugCLI: Bool,
-        traversalOptions: AXTraversalOptions) -> String
-    {
-        axDebugLog("CollectAll called. debugCLI=\(debugCLI). Passing to axorcist.handleCollectAll.")
         guard let axCommand = command.command.toAXCommand(commandEnvelope: command) else {
-            axErrorLog("Failed to convert CollectAll to AXCommand")
-            let errorResponse = HandlerResponse(
-                data: nil,
-                error: "Internal error: Failed to create AXCommand for CollectAll")
-            return finalizeAndEncodeResponse(
-                commandId: command.commandId,
-                commandType: command.command.rawValue,
-                handlerResponse: errorResponse,
-                debugCLI: debugCLI,
-                commandDebugLogging: command.debugLogging)
+            let name = command.command.rawValue.prefix(1).uppercased() + command.command.rawValue.dropFirst()
+            axErrorLog("Failed to convert \(name) to AXCommand")
+            return .failure(errorMessage: "Internal error: Failed to create AXCommand for \(name)")
         }
-        let axResponse = axorcist.runCommand(
+        let response = axorcist.runCommand(
             AXCommandEnvelope(commandID: command.commandId, command: axCommand),
             traversalOptions: traversalOptions)
-        let handlerResponse = if axResponse.status == "success" {
-            HandlerResponse(data: axResponse.payload, error: nil)
-        } else {
-            HandlerResponse(data: nil, error: axResponse.error?.message ?? "CollectAll failed")
+        // The collectAll wire response historically omits the library error code.
+        if command.command == .collectAll, case let .error(message, _, _) = response {
+            return .failure(errorMessage: message)
         }
-        return finalizeAndEncodeResponse(
-            commandId: command.commandId,
-            commandType: command.command.rawValue,
-            handlerResponse: handlerResponse,
-            debugCLI: debugCLI,
-            commandDebugLogging: command.debugLogging)
+        return HandlerResponse(from: response)
     }
 
-    @MainActor
     private static func handleStopObservationCommand(
         command: CommandEnvelope,
         axorcist: AXorcist,

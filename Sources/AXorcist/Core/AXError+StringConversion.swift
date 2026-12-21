@@ -6,39 +6,39 @@ extension AXError {
     var stringValue: String {
         switch self {
         case .success:
-            return "success"
+            "success"
         case .failure:
-            return "failure"
+            "failure"
         case .apiDisabled:
-            return "apiDisabled"
+            "apiDisabled"
         case .invalidUIElement:
-            return "invalidUIElement"
+            "invalidUIElement"
         case .invalidUIElementObserver:
-            return "invalidUIElementObserver"
+            "invalidUIElementObserver"
         case .cannotComplete:
-            return "cannotComplete"
+            "cannotComplete"
         case .attributeUnsupported:
-            return "attributeUnsupported"
+            "attributeUnsupported"
         case .actionUnsupported:
-            return "actionUnsupported"
+            "actionUnsupported"
         case .notificationUnsupported:
-            return "notificationUnsupported"
+            "notificationUnsupported"
         case .notImplemented:
-            return "notImplemented"
+            "notImplemented"
         case .notificationAlreadyRegistered:
-            return "notificationAlreadyRegistered"
+            "notificationAlreadyRegistered"
         case .notificationNotRegistered:
-            return "notificationNotRegistered"
+            "notificationNotRegistered"
         case .noValue:
-            return "noValue"
+            "noValue"
         case .parameterizedAttributeUnsupported:
-            return "parameterizedAttributeUnsupported"
+            "parameterizedAttributeUnsupported"
         case .illegalArgument:
-            return "illegalArgument"
+            "illegalArgument"
         case .notEnoughPrecision:
-            return "notEnoughPrecision"
+            "notEnoughPrecision"
         @unknown default:
-            return "unknownError (\(self.rawValue))"
+            "unknownError (\(self.rawValue))"
         }
     }
 }

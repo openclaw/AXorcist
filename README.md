@@ -1,32 +1,8 @@
-# AXorcist 🧙‍♂️ - The power of Swift compels your UI to obey!
+# AXorcist
 
 ![AXorcist banner](docs/assets/readme-banner.jpg)
 
-<p align="center">
-  <img src="assets/logo.png" alt="AXorcist Logo">
-</p>
-
-<p align="center">
-  <strong>Swift wrapper for macOS Accessibility—chainable, fuzzy-matched queries<br>that read, click, and inspect any UI. The dark arts meet modern Swift!</strong>
-</p>
-
----
-
-> **Platform target:** macOS 14.0 and later. AXorcist sits on top of the Accessibility APIs that only ship on macOS, so CI and releases intentionally stay macOS-only.
-
-**AXorcist** harnesses the supernatural powers of macOS Accessibility APIs to give you mystical control over any application's interface. Whether you're automating workflows, testing applications, or building assistive technologies, AXorcist provides the incantations you need to make UI elements bend to your will.
-
-## Overview
-
-AXorcist enables developers to create sophisticated automation tools, testing frameworks, and accessibility utilities by providing:
-
-- **Type-safe API**: Compile-time safety for accessibility attributes and operations
-- **Modern Swift Patterns**: Async/await, structured concurrency, and error handling
-- **Comprehensive Command System**: Query, action, observation, and batch operations
-- **Element Management**: Efficient UI element discovery and interaction
-- **Permission Handling**: Streamlined accessibility permission workflows
-
----
+Use the Swift library or the `axorc` CLI to inspect, search, and automate macOS interfaces through Accessibility. Requires macOS 14 or later.
 
 The examples below cover the Swift API and CLI. In Xcode, use **Product → Build Documentation** to browse the DocC reference.
 
@@ -39,16 +15,10 @@ The central orchestrator for all accessibility operations.
 ```swift
 @MainActor
 public class AXorcist {
-    static let shared = AXorcist()
+    public static let shared = AXorcist()
     public func runCommand(_ commandEnvelope: AXCommandEnvelope) -> AXResponse
 }
 ```
-
-**Key Features:**
-- Singleton pattern for consistent state management
-- Command-based architecture for all operations
-- MainActor isolation for thread safety
-- Comprehensive error handling
 
 **Usage Example:**
 ```swift
@@ -70,20 +40,13 @@ let response = axorcist.runCommand(command)
 Swift wrapper around `AXUIElement` providing modern API patterns.
 
 ```swift
-public struct Element: Equatable, Hashable {
+public struct Element: Equatable, Hashable, Sendable {
     public let underlyingElement: AXUIElement
     public var attributes: [String: AttributeValue]?
     public var prefetchedChildren: [Element]?
     public var actions: [String]?
 }
 ```
-
-**Key Features:**
-- Type-safe property access with computed properties
-- Automatic value conversion between CF and Swift types
-- Hierarchy navigation with caching support
-- Action execution with error handling
-- Batch attribute fetching for performance
 
 **Common Operations:**
 `getElementAttributes(...)` applies `valueFormatOption` to parent, child and focused-element descriptions and to native values rendered as text.
@@ -120,23 +83,6 @@ Menu-item shortcuts decode the Carbon modifier mask, including its implicit Comm
 
 ### AXPermissionHelpers
 
-Modern async/await API for accessibility permissions.
-
-```swift
-public struct AXPermissionHelpers {
-    static func hasAccessibilityPermissions() -> Bool
-    static func requestPermissions() async -> Bool
-    static func permissionChanges(interval: TimeInterval = 1.0) -> AsyncStream<Bool>
-    static func isSandboxed() -> Bool
-}
-```
-
-**Key Features:**
-- Async/await permission handling
-- Real-time permission monitoring with AsyncStream
-- Sandbox detection for permission strategy
-- Non-blocking permission requests
-
 **Usage Patterns:**
 ```swift
 // Check current status
@@ -156,31 +102,6 @@ for await hasPermissions in AXPermissionHelpers.permissionChanges() {
     }
 }
 ```
-
-## Table of Contents
-
-- [Features](#features)
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Element Search and Matching](#element-search-and-matching)
-- [Available Commands](#available-commands)
-- [Actions](#actions)
-- [Notifications and Observing](#notifications-and-observing)
-- [Command-Line Usage](#command-line-usage)
-- [Advanced Examples](#advanced-examples)
-- [Architecture](#architecture)
-- [Troubleshooting](#troubleshooting)
-
-## Features
-
-- 🔍 **Powerful Search**: Find UI elements using multiple criteria with flexible matching
-- 🎯 **Precise Navigation**: Navigate UI hierarchies with path-based locators
-- 🎬 **Actions**: Perform clicks, set values, and trigger UI interactions
-- 👁️ **Observation**: Monitor UI changes in real-time with notifications
-- 🚀 **Batch Operations**: Execute multiple commands efficiently
-- 📊 **Rich Attributes**: Access all accessibility attributes and computed properties
-- 🔧 **CLI Tool**: Full command-line interface for scripting and automation
-- 📝 **Comprehensive Logging**: Debug support with detailed operation logs
 
 ## Installation
 
@@ -215,7 +136,7 @@ Maintainers: see [docs/releasing.md](docs/releasing.md) for the artifact and tap
 
 ### Local Development
 
-AXorcist always declares the remote Commander dependency at exactly `0.3.0`, regardless of checkout location or sibling folders. To work on a sibling Commander checkout, explicitly override it from your root workspace (the AXorcist checkout, or the package consuming AXorcist):
+AXorcist always declares the remote Commander dependency at exactly `0.3.1`, regardless of checkout location or sibling folders. To work on a sibling Commander checkout, explicitly override it from your root workspace (the AXorcist checkout, or the package consuming AXorcist):
 
 ```bash
 swift package resolve
@@ -274,7 +195,7 @@ echo '{"command_id":"back","command":"performAction","application":"Safari","loc
 AXorcist supports multiple matching strategies:
 
 - **`exact`** - Exact string match (default)
-- **`contains`** - Case-insensitive substring match
+- **`contains`** - Substring match (case-sensitive for generic attributes such as `AXTitle`)
 - **`regex`** - Regular expression match
 - **`containsAny`** - Matches if any comma-separated value is contained
 - **`prefix`** - String starts with the expected value
@@ -282,27 +203,13 @@ AXorcist supports multiple matching strategies:
 
 ### Searchable Attributes
 
-#### Core Attributes
-- `role` / `AXRole` - Element's role (e.g., "AXButton", "AXWindow")
-- `subrole` / `AXSubrole` - Additional role information
-- `identifier` / `id` / `AXIdentifier` - Developer-assigned unique ID
-- `title` / `AXTitle` - Element's title
-- `value` / `AXValue` - Element's value
-- `description` / `AXDescription` - Detailed description
-- `help` / `AXHelp` - Tooltip/help text
-- `placeholder` / `AXPlaceholderValue` - Placeholder text
+Use native names such as `AXTitle`, `AXValue`, `AXDescription`, `AXHelp`, `AXPlaceholderValue`, `AXEnabled`, `AXFocused`, `AXHidden`, `AXElementBusy`, and `AXDOMIdentifier`. Criteria also support these shortcuts.
 
-#### State Attributes
-- `enabled` / `AXEnabled` - Is element enabled?
-- `focused` / `AXFocused` - Is element focused?
-- `hidden` / `AXHidden` - Is element hidden?
-- `busy` / `AXElementBusy` - Is element busy?
-
-#### Special Attributes
-- `pid` - Process ID (exact match only)
-- `domclasslist` / `AXDOMClassList` - Web element classes
-- `domid` / `AXDOMIdentifier` - DOM element ID
-- `computedname` / `name` - Computed accessible name
+- `role` and `subrole` match `AXRole` and `AXSubrole` case-insensitively.
+- `identifier` and `id` match `AXIdentifier`.
+- `pid` matches the process ID exactly.
+- `domclasslist` matches web element classes.
+- `computedname` and `name` match the computed accessible name.
 
 ### Search Examples
 
@@ -311,7 +218,7 @@ AXorcist supports multiple matching strategies:
 {
   "criteria": [
     {"attribute": "role", "value": "AXButton"},
-    {"attribute": "title", "value": "Submit"}
+    {"attribute": "AXTitle", "value": "Submit"}
   ]
 }
 ```
@@ -321,7 +228,7 @@ AXorcist supports multiple matching strategies:
 {
   "criteria": [
     {"attribute": "role", "value": "AXTextField"},
-    {"attribute": "title", "value": "email", "match_type": "contains"}
+    {"attribute": "AXTitle", "value": "email", "match_type": "contains"}
   ]
 }
 ```
@@ -339,11 +246,11 @@ AXorcist supports multiple matching strategies:
 ```json
 {
   "criteria": [
-    {"attribute": "title", "value": "Save"},
-    {"attribute": "title", "value": "Submit"},
-    {"attribute": "title", "value": "OK"}
+    {"attribute": "AXTitle", "value": "Save"},
+    {"attribute": "AXTitle", "value": "Submit"},
+    {"attribute": "AXTitle", "value": "OK"}
   ],
-  "matchAll": false
+  "match_all": false
 }
 ```
 
@@ -355,7 +262,7 @@ Navigate through UI hierarchies with path hints:
 {
   "path_from_root": [
     {"attribute": "role", "value": "AXWindow", "depth": 1},
-    {"attribute": "identifier", "value": "main-content", "depth": 3},
+    {"attribute": "AXIdentifier", "value": "main-content", "depth": 3},
     {"attribute": "role", "value": "AXButton"}
   ]
 }
@@ -606,7 +513,7 @@ axorc tree --app com.apple.dock --role AXDockItem --json
 # Find one element with exact matching
 axorc find --app Safari --role AXButton --title Back
 
-# Use case-insensitive substring matching
+# Find a substring in the title
 axorc find --app Safari --title address --contains
 ```
 
@@ -668,6 +575,8 @@ echo '{
   "action_name": "AXPress"
 }' | axorc raw --stdin
 ```
+
+The `ping` response identifies the input source in `message`. Both `--json` forms report `Input source: --json argument`.
 
 Existing invocations such as `axorc --stdin` and `axorc '{...}'` remain supported. Prefer the explicit `raw` subcommand in new scripts.
 
@@ -759,18 +668,7 @@ Long options also accept attached values, such as `axorc raw --json='{"command_i
 }
 ```
 
-## Architecture
-
-### Core Components
-
-- **AXorcist** - Main orchestrator class
-- **Element** - Wrapper around AXUIElement with convenience methods
-- **ElementSearch** - Tree traversal and matching engine
-- **Criterion matching functions** - Attribute and string comparison
-- **Path navigation functions** - Hierarchical and JSON path resolution
-- **AXObserverCenter** - Notification management
-
-### Thread Safety
+## Thread Safety
 
 Accessibility element operations are MainActor-isolated. Native observer work runs on bounded background workers.
 
@@ -784,13 +682,6 @@ Queued metadata retains `AnyCodable`'s existing contract: callers must keep refe
 cancellation without waiting for uncooperative work to finish. Cancellation received before the call starts is preserved
 as `CancellationError`. Timed-out or cancelled work may continue in the background; the helper does not undo its effects.
 Use `Element.withMessagingTimeout` to bound synchronous native Accessibility messages.
-
-### Performance Optimizations
-
-- Early termination on first match
-- Depth-limited searches
-- Efficient tree traversal with visitor pattern
-- Caching of frequently accessed attributes
 
 ## Troubleshooting
 
@@ -823,9 +714,8 @@ Enable debug logging in commands:
 ```json
 {
   "command_id": "debug-query",
-  "command": "query",
-  "debug_logging": true,
-  ...
+  "command": "ping",
+  "debug_logging": true
 }
 ```
 

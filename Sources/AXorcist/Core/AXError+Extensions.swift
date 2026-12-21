@@ -19,39 +19,39 @@ public nonisolated struct AccessibilitySystemError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self.axError {
         case .success:
-            return "No error (success)"
+            "No error (success)"
         case .apiDisabled:
-            return "Accessibility API is disabled"
+            "Accessibility API is disabled"
         case .invalidUIElement:
-            return "Invalid UI element"
+            "Invalid UI element"
         case .attributeUnsupported:
-            return "Attribute is not supported"
+            "Attribute is not supported"
         case .parameterizedAttributeUnsupported:
-            return "Parameterized attribute is not supported"
+            "Parameterized attribute is not supported"
         case .actionUnsupported:
-            return "Action is not supported"
+            "Action is not supported"
         case .noValue:
-            return "No value available"
+            "No value available"
         case .cannotComplete:
-            return "Cannot complete operation"
+            "Cannot complete operation"
         case .notImplemented:
-            return "Not implemented"
+            "Not implemented"
         case .notificationUnsupported:
-            return "Notification is not supported"
+            "Notification is not supported"
         case .notificationAlreadyRegistered:
-            return "Notification is already registered"
+            "Notification is already registered"
         case .notificationNotRegistered:
-            return "Notification is not registered"
+            "Notification is not registered"
         case .invalidUIElementObserver:
-            return "Invalid UI element observer"
+            "Invalid UI element observer"
         case .notEnoughPrecision:
-            return "Not enough precision"
+            "Not enough precision"
         case .illegalArgument:
-            return "Illegal argument"
+            "Illegal argument"
         case .failure:
-            return "Operation failed"
+            "Operation failed"
         @unknown default:
-            return "Unknown AXError: \(self.axError.rawValue)"
+            "Unknown AXError: \(self.axError.rawValue)"
         }
     }
 }

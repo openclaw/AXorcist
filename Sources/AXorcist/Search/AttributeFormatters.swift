@@ -31,8 +31,7 @@ func formatRawCFValueForTextContent(
         let typeDesc = CFCopyTypeIDDescription(typeID) as String? ?? "ComplexType"
         GlobalAXLogger.shared.log(AXLogEntry(
             level: .debug,
-            message:
-            "formatRawCFValueForTextContent: Encountered unhandled CFTypeID \(typeID) - " +
+            message: "formatRawCFValueForTextContent: Encountered unhandled CFTypeID \(typeID) - " +
                 "\(typeDesc). Returning placeholder."))
         return "<\(typeDesc)>"
     }
@@ -92,8 +91,7 @@ private func extractRawAttribute(
             let cfTypeID = String(describing: CFGetTypeID(rawCFValue!))
             GlobalAXLogger.shared.log(AXLogEntry(
                 level: .debug,
-                message:
-                "extractAndFormatAttribute: '\(attributeName)' was non-nil CFTypeRef " +
+                message: "extractAndFormatAttribute: '\(attributeName)' was non-nil CFTypeRef " +
                     "but unwrapped to nil. CFTypeID: \(cfTypeID)"))
             return .string("<Raw CFTypeRef: \(cfTypeID)>")
         }

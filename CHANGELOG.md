@@ -4,6 +4,12 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Identify `--json` input correctly in ping responses instead of reporting stdin.
+
+### Changed
+- Update SwiftFormat to 0.64.8 and CodeQL Action to 4.39.7.
+
 ## [0.2.5] - 2026-12-12
 
 **Highlights:** Decode Carbon menu shortcut modifiers correctly and search the documented three edges when a path omits its depth.

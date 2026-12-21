@@ -103,18 +103,13 @@ public nonisolated struct AXElementData: Codable, HandlerDataRepresentable, Equa
 
     public var briefDescription: String?
     public var role: String?
-    public var attributes: [String: AXValueWrapper]? // Assuming AXValueWrapper is Codable
+    public var attributes: [String: AXValueWrapper]?
     public var allPossibleAttributes: [String]?
     public var textualContent: String?
     public var childrenBriefDescriptions: [String]?
     public var fullAXDescription: String?
-    /// Add path here as it's often part of element data
     public var path: [String]?
 }
-
-// Make existing relevant models conform
-// AXElement is defined in DataModels.swift, so we'll make it conform there later.
-// For now, assume it will.
 
 /// Response for query command (single element)
 public struct QueryResponse: Codable {
@@ -282,24 +277,6 @@ public nonisolated struct TextExtractionResponse: Codable, HandlerDataRepresenta
     }
 }
 
-// Response for extract_text command - THIS OLD ONE CAN BE REMOVED or kept if used elsewhere
-// For now, commenting out, replaced by TextExtractionResponse for HandlerResponse.data
-/*
- public struct TextContentResponse: Codable {
- public var command_id: String
- public var text_content: String?
- public var error: String?
- public var debug_logs: [String]?
-
- public init(command_id: String, text_content: String? = nil, error: String? = nil, debug_logs: [String]? = nil) {
- self.command_id = command_id
- self.text_content = text_content
- self.error = error
- self.debug_logs = debug_logs
- }
- }
- */
-
 /// Generic error response
 public struct ErrorResponse: Codable {
     // MARK: Lifecycle
@@ -379,8 +356,6 @@ public struct SimpleSuccessResponse: Codable, Equatable {
         case debugLogs
     }
 }
-
-// HandlerResponse is now defined in Models/HandlerResponse.swift
 
 public struct BatchResponse: Codable {
     // MARK: Lifecycle
@@ -491,10 +466,6 @@ public struct AXElementDescription: Codable, Sendable {
 public struct CollectAllOutput: Codable {
     // MARK: Lifecycle
 
-    /// Add a new initializer or ensure the existing one matches these fields.
-    /// Assuming the default memberwise initializer will now work with these changes,
-    /// or one will be synthesized. If a custom one exists, it will need updating.
-    /// For safety, let's add one that matches the typical usage pattern.
     public init(
         commandId: String,
         success: Bool,
