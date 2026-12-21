@@ -104,9 +104,7 @@ public class AXorcist {
             level: .info,
             message: "RunCommand: ID '\(commandEnvelope.commandID)', Type: \(commandEnvelope.command.type)"))
 
-        let response = self.execute(
-            commandEnvelope: commandEnvelope,
-            traversalOptions: traversalOptions)
+        let response = self.execute(commandEnvelope.command, traversalOptions: traversalOptions)
 
         self.logger.log(AXLogEntry(
             level: .info,
@@ -141,12 +139,6 @@ public class AXorcist {
     }
 
     // MARK: Internal
-
-    // MARK: - CollectAll Handler (New)
-
-    func handleCollectAll(command: CollectAllCommand) -> AXResponse {
-        self.handleCollectAll(command: command, traversalOptions: .snapshotDefaults())
-    }
 
     func handleCollectAll(
         command: CollectAllCommand,
@@ -202,7 +194,7 @@ public class AXorcist {
 
     // MARK: Private
 
-    private let logger = GlobalAXLogger.shared // Use the shared logger
+    private let logger = GlobalAXLogger.shared
     private let observationRegistry: any AXObservationRegistry
     private let observationTargetResolver: ObservationTargetResolver?
     private let observationChildProvider: ObservationChildProvider?
@@ -335,73 +327,30 @@ public class AXorcist {
         }
     }
 
-    private func execute(
-        commandEnvelope: AXCommandEnvelope,
-        traversalOptions: AXTraversalOptions) -> AXResponse
-    {
-        if let response = executeQueryRelatedCommands(commandEnvelope, traversalOptions: traversalOptions) {
-            return response
-        }
-        if let response = executeInteractionCommands(commandEnvelope, traversalOptions: traversalOptions) {
-            return response
-        }
-        return self.executeObserverCommands(commandEnvelope, traversalOptions: traversalOptions)
-    }
-
-    private func executeQueryRelatedCommands(
-        _ envelope: AXCommandEnvelope,
-        traversalOptions: AXTraversalOptions) -> AXResponse?
-    {
-        switch envelope.command {
-        case let .query(queryCommand):
-            handleQuery(
-                command: queryCommand,
-                maxDepth: queryCommand.maxDepthForSearch,
-                traversalOptions: traversalOptions)
-        case let .getAttributes(getAttributesCommand):
-            handleGetAttributes(command: getAttributesCommand, traversalOptions: traversalOptions)
-        case let .describeElement(describeCommand):
-            handleDescribeElement(command: describeCommand, traversalOptions: traversalOptions)
-        case let .collectAll(collectAllCommand):
-            self.handleCollectAll(command: collectAllCommand, traversalOptions: traversalOptions)
-        default:
-            nil
-        }
-    }
-
-    private func executeInteractionCommands(
-        _ envelope: AXCommandEnvelope,
-        traversalOptions: AXTraversalOptions) -> AXResponse?
-    {
-        switch envelope.command {
-        case let .performAction(actionCommand):
-            handlePerformAction(command: actionCommand, traversalOptions: traversalOptions)
-        case let .extractText(extractTextCommand):
-            handleExtractText(command: extractTextCommand, traversalOptions: traversalOptions)
-        case let .setFocusedValue(setFocusedValueCommand):
-            handleSetFocusedValue(command: setFocusedValueCommand, traversalOptions: traversalOptions)
-        default:
-            nil
-        }
-    }
-
-    private func executeObserverCommands(
-        _ envelope: AXCommandEnvelope,
-        traversalOptions: AXTraversalOptions) -> AXResponse
-    {
-        switch envelope.command {
-        case let .batch(batchCommandEnvelope):
-            handleBatchCommands(command: batchCommandEnvelope, traversalOptions: traversalOptions)
-        case let .getElementAtPoint(getElementAtPointCommand):
-            handleGetElementAtPoint(command: getElementAtPointCommand)
-        case let .getFocusedElement(getFocusedElementCommand):
-            handleGetFocusedElement(command: getFocusedElementCommand)
-        case let .observe(observeCommand):
-            handleObserve(command: observeCommand, traversalOptions: traversalOptions)
-        default:
-            .errorResponse(
-                message: "Unsupported command type: \(envelope.command.type)",
-                code: .unknownCommand)
+    func execute(_ command: AXCommand, traversalOptions: AXTraversalOptions) -> AXResponse {
+        switch command {
+        case let .query(query):
+            self.handleQuery(command: query, maxDepth: query.maxDepthForSearch, traversalOptions: traversalOptions)
+        case let .getAttributes(attributes):
+            self.handleGetAttributes(command: attributes, traversalOptions: traversalOptions)
+        case let .describeElement(description):
+            self.handleDescribeElement(command: description, traversalOptions: traversalOptions)
+        case let .collectAll(collection):
+            self.handleCollectAll(command: collection, traversalOptions: traversalOptions)
+        case let .performAction(action):
+            self.handlePerformAction(command: action, traversalOptions: traversalOptions)
+        case let .extractText(extraction):
+            self.handleExtractText(command: extraction, traversalOptions: traversalOptions)
+        case let .setFocusedValue(value):
+            self.handleSetFocusedValue(command: value, traversalOptions: traversalOptions)
+        case let .batch(batch):
+            self.handleBatchCommands(command: batch, traversalOptions: traversalOptions)
+        case let .getElementAtPoint(point):
+            self.handleGetElementAtPoint(command: point)
+        case let .getFocusedElement(focus):
+            self.handleGetFocusedElement(command: focus)
+        case let .observe(observation):
+            self.handleObserve(command: observation, traversalOptions: traversalOptions)
         }
     }
 
