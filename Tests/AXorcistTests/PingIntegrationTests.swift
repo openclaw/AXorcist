@@ -4,6 +4,19 @@ import Testing
 
 @Suite("AXorcist Ping Integration Tests", .tags(.safe))
 struct PingIntegrationTests {
+    @Test(arguments: [true, false])
+    func `Ping identifies JSON option input`(attached: Bool) throws {
+        let payload = #"{"command_id":"flag","command":"ping","payload":{"message":"hello"}}"#
+        let arguments = attached ? ["raw", "--json=\(payload)"] : ["raw", "--json", payload]
+        let result = try runAXORCCommand(arguments: arguments)
+        #expect(result.exitCode == 0)
+        let output = try #require(result.output)
+        let response = try #require(JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any])
+        #expect(response["command_id"] as? String == "flag")
+        #expect(response["message"] as? String == "Ping handled by AXORCCommand. Input source: --json argument")
+        #expect(response["details"] as? String == "hello")
+    }
+
     @Test(.tags(.safe))
     func `Ping via stdin`() throws {
         let inputJSON = """

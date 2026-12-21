@@ -4,6 +4,9 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Identify `--json` input correctly in ping responses instead of reporting stdin.
+
 ### Changed
 - Resolve swift-log 1.18.0 for timestamp and control-character handling fixes, and update SwiftFormat to 0.64.8 and CodeQL Action to 4.39.7.
 

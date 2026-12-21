@@ -1,20 +1,8 @@
 # `AXorcist`
 
-A powerful Swift framework for macOS accessibility automation.
+Query and control macOS user interfaces through the Accessibility APIs.
 
 ## Overview
-
-AXorcist provides a comprehensive interface for interacting with macOS accessibility APIs. It enables automated testing, UI automation, and accessibility tooling with a modern Swift API.
-
-### Key Features
-
-- **Element Discovery**: Find UI elements using various search criteria
-- **Action Execution**: Perform clicks, key presses, and other actions
-- **Attribute Access**: Read and modify accessibility attributes
-- **Batch Operations**: Execute multiple commands efficiently
-- **Permission Management**: Handle accessibility permissions gracefully
-
-### Getting Started
 
 First, ensure your app has accessibility permissions:
 
@@ -47,14 +35,13 @@ if hasPermissions {
 ### Elements
 
 - `Element`
-- `ElementSearch`
-- `SearchCriteria`
+- `Locator`
+- `Criterion`
 
 ### Utilities
 
 - `GlobalAXLogger`
 - `AXLogEntry`
-- `ProcessUtils`
 
 ### Error Handling
 

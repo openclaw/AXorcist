@@ -85,6 +85,7 @@ struct AXORCCommand: ParsableCommand {
     /// Helper function to process and execute a CommandEnvelope
     @MainActor private func processAndExecuteCommand(
         command: CommandEnvelope,
+        inputSource: String,
         axorcist: AXorcist,
         debugCLI: Bool,
         traversalOptions: AXTraversalOptions) async throws
@@ -95,6 +96,7 @@ struct AXORCCommand: ParsableCommand {
 
         let resultJsonString = CommandExecutor.execute(
             command: command,
+            inputSource: inputSource,
             axorcist: axorcist,
             debugCLI: debugCLI,
             traversalOptions: traversalOptions)
@@ -147,7 +149,6 @@ struct AXORCCommand: ParsableCommand {
             file: self.file,
             json: self.json,
             directPayload: self.directPayload)
-        axorcInputSource = inputResult.sourceDescription
 
         let axorcistInstance = AXorcist.shared
 
@@ -164,6 +165,7 @@ struct AXORCCommand: ParsableCommand {
 
         try await self.decodeAndExecute(
             jsonString: jsonStringFromInput,
+            inputSource: inputResult.sourceDescription,
             axorcist: axorcistInstance,
             traversalOptions: traversalOptions)
 
@@ -205,7 +207,7 @@ struct AXORCCommand: ParsableCommand {
 
     private func handleInputError(_ inputResult: InputHandler.Result) -> Bool {
         guard let error = inputResult.error else { return false }
-        self.respondWithError(
+        Self.printErrorResponse(
             commandId: "input_error",
             error: error,
             logs: self.debug ? GlobalAXLogger.shared.getLogsAsStrings(format: .text) : nil)
@@ -213,37 +215,25 @@ struct AXORCCommand: ParsableCommand {
     }
 
     private func handleMissingInput() {
-        self.respondWithError(
+        Self.printErrorResponse(
             commandId: "no_input",
             error: "No valid JSON input received",
             logs: self.debug ? GlobalAXLogger.shared.getLogsAsStrings(format: .text) : nil)
     }
 
-    private func respondWithError(commandId: String, error: String, logs: [String]?) {
-        Self.printErrorResponse(commandId: commandId, error: error, logs: logs)
-    }
-
     private mutating func decodeAndExecute(
         jsonString: String,
+        inputSource: String,
         axorcist: AXorcist,
         traversalOptions: AXTraversalOptions) async throws
     {
-        guard let data = jsonString.data(using: .utf8) else {
-            axDebugLog("AXORCMain Test: Failed to convert jsonStringFromInput to data.")
-            self.respondWithError(
-                commandId: "data_conversion_error",
-                error: "Failed to convert JSON string to data",
-                logs: self.debug ? GlobalAXLogger.shared.getLogsAsStrings() : nil)
-            throw ExitCode.failure
-        }
-
         let commands: [CommandEnvelope]
         do {
-            commands = try InputHandler.decodeCommands(from: data)
+            commands = try InputHandler.decodeCommands(from: Data(jsonString.utf8))
         } catch {
             self.logDebug("Command decode failed: \(error).")
             let detail = (error as? DecodingError)?.humanReadableDescription ?? error.localizedDescription
-            self.respondWithError(
+            Self.printErrorResponse(
                 commandId: "decode_error",
                 error: "Failed to decode JSON input: \(detail)",
                 logs: self.debug ? GlobalAXLogger.shared.getLogsAsStrings() : nil)
@@ -251,7 +241,7 @@ struct AXORCCommand: ParsableCommand {
         }
 
         guard let command = commands.first else {
-            self.respondWithError(
+            Self.printErrorResponse(
                 commandId: "decode_error",
                 error: "JSON command array must not be empty",
                 logs: self.debug ? GlobalAXLogger.shared.getLogsAsStrings() : nil)
@@ -259,7 +249,7 @@ struct AXORCCommand: ParsableCommand {
         }
 
         guard commands.count == 1 else {
-            self.respondWithError(
+            Self.printErrorResponse(
                 commandId: "decode_error",
                 error: "JSON input must contain exactly one command; use batch with sub_commands for multiple commands",
                 logs: self.debug ? GlobalAXLogger.shared.getLogsAsStrings() : nil)
@@ -269,6 +259,7 @@ struct AXORCCommand: ParsableCommand {
         self.suppressFinalLogDump = command.command == .observe
         try await self.processAndExecuteCommand(
             command: command,
+            inputSource: inputSource,
             axorcist: axorcist,
             debugCLI: self.debug,
             traversalOptions: traversalOptions)
@@ -329,16 +320,7 @@ extension AXORCCommand {
 
     private static func printErrorResponse(commandId: String, error: String, logs: [String]?) {
         let errorResponse = ErrorResponse(commandId: commandId, error: error, debugLogs: logs)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        if let jsonData = try? encoder.encode(errorResponse),
-           let jsonString = String(data: jsonData, encoding: .utf8)
-        {
-            print(jsonString)
-        } else {
-            print("{\"error\": \"Failed to encode error response\"}")
-        }
+        print(encodeToJson(errorResponse) ?? "{\"error\": \"Failed to encode error response\"}")
     }
 
     private static func configureSwiftLogging(arguments: [String]) {
@@ -357,11 +339,3 @@ extension AXORCCommand {
         }
     }
 }
-
-// ErrorResponse struct is now defined in AXORCModels.swift
-// struct ErrorResponse: Codable {
-// var commandId: String
-// var status: String = "error"
-// var error: String
-// var debugLogs: [String]?
-// }
