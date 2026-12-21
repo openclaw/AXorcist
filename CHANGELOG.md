@@ -4,6 +4,10 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-21
+
+**Highlights:** Ping replies now identify JSON input correctly for both `--json VALUE` and `--json=VALUE`.
+
 ### Fixed
 - Identify `--json` input correctly in ping responses instead of reporting stdin.
 
