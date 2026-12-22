@@ -4,6 +4,10 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-22
+
+**Highlights:** `axorc` now rejects blank options and invalid selectors before they can target an unintended file or application.
+
 ### Fixed
 - Reject blank command-line values and invalid JSON selectors before reading files or accessing applications, including inside batches.
 - Show help successfully for `axorc help --help`.
