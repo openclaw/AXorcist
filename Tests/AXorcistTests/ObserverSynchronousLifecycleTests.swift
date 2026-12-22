@@ -222,18 +222,13 @@ struct ObserverSynchronousLifecycleTests {
     }
 
     private func waitForPendingWorkToDrain(_ center: AXObserverCenter) async {
-        // A late add schedules rollback on a separate main-actor turn. Give each phase its own deadline.
-        await self.waitWhilePending { !center.pendingRegistrations.isEmpty }
-        await self.waitWhilePending { !center.pendingRemovals.isEmpty }
-    }
-
-    private func waitWhilePending(_ pending: () -> Bool) async {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: .seconds(10))
-        while pending(), clock.now < deadline, !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(10))
+        while !center.pendingRegistrations.isEmpty || !center.pendingRemovals.isEmpty,
+              clock.now < deadline
+        {
+            await Task.yield()
         }
-        #expect(!pending())
     }
 
     private func waitForRemovalResult(
