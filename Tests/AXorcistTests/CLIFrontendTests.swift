@@ -3,9 +3,10 @@ import Testing
 @testable import axorc
 @testable import AXorcist
 
-@Suite("axorc user-facing CLI", .tags(.safe))
-struct CLIFrontendTests {
+@Suite("axorc user-facing CLI", .tags(.safe), .serialized)
+nonisolated struct CLIFrontendTests {
     @Test(arguments: [(15, "Accessibility"), (26, "Accessibility"), (27, "Device Control and Data Access")])
+    @MainActor
     func `Permissions guidance names the OS Settings row`(majorVersion: Int, row: String) {
         #expect(CLIFrontend.accessibilitySettingsPath(majorVersion: majorVersion) ==
             "System Settings > Privacy & Security > \(row)")
@@ -43,6 +44,7 @@ struct CLIFrontendTests {
 
     @Test
     func `blank options fail before lookup`() throws {
+        #expect(!Thread.isMainThread, "Subprocess waits must leave the main actor free for observer callbacks")
         let app = "org.example.missing"
         for (command, options) in [
             ("tree", ["app", "role", "depth"]),
@@ -67,6 +69,7 @@ struct CLIFrontendTests {
     }
 
     @Test
+    @MainActor
     func `raw selectors fail before batch dispatch`() throws {
         for field in [
             #""path_hint":null"#, #""path_hint":[]"#, #""attributes":[]"#,
@@ -167,6 +170,7 @@ struct CLIFrontendTests {
     }
 
     @Test
+    @MainActor
     func `raw responses preserve machine readable AX error codes`() throws {
         let handlerResponse = HandlerResponse(from: .errorResponse(
             message: "Action is not supported",
@@ -220,6 +224,7 @@ struct CLIFrontendTests {
     }
 
     @Test
+    @MainActor
     func `Human output visibly escapes terminal controls`() {
         let input = "title\nnext\t\u{1B}]52;clipboard\u{7}"
         let sanitized = CLIFrontend.sanitizeForTerminal(input)
@@ -228,6 +233,7 @@ struct CLIFrontendTests {
     }
 
     @Test
+    @MainActor
     func `Filtered tree output does not invent ancestry`() throws {
         let object: [String: Any] = [
             "data": [
