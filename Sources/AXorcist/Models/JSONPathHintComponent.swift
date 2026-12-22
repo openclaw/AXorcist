@@ -18,7 +18,7 @@ public struct JSONPathHintComponent: Codable, Sendable {
     /// and want to maintain existing JSON compatibility (if matchType is often absent):
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.attribute = try container.decode(String.self, forKey: .attribute)
+        self.attribute = try container.decodeSelector(.attribute)
         self.value = try container.decode(String.self, forKey: .value)
         self.depth = try container.decodeIfPresent(Int.self, forKey: .depth)
         self.matchType = try container.decodeIfPresent(MatchType.self, forKey: .matchType)

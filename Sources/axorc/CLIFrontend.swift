@@ -80,6 +80,10 @@ enum CLIFrontend {
             return 0
         case "help":
             let topic = arguments.dropFirst().first
+            if topic == "--help" || topic == "-h" {
+                Swift.print(self.rootHelp)
+                return 0
+            }
             if let topic, !["permissions", "find", "tree", "raw"].contains(topic) {
                 throw UserError("Unknown help topic '\(topic)'.")
             }
@@ -246,14 +250,24 @@ enum CLIFrontend {
             throw ExitCode.success
         }
         do {
-            return try CommandParser(signature: CommandSignature.describe(command)).parse(arguments: arguments)
+            let parsed = try CommandParser(signature: CommandSignature.describe(command)).parse(arguments: arguments)
+            if let name = self.blankOption(in: parsed) {
+                throw UserError("--\(name) requires a nonblank value.", helpTopic: topic)
+            }
+            return parsed
         } catch let error as CommanderError {
             throw UserError(error.description, helpTopic: topic)
         }
     }
 
+    static func blankOption(in values: ParsedValues) -> String? {
+        values.options.first { _, arguments in
+            arguments.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        }?.key
+    }
+
     private static func requiredOption(_ name: String, in values: ParsedValues, topic: String) throws -> String {
-        guard let value = values.options[name]?.last, !value.isEmpty else {
+        guard let value = values.options[name]?.last else {
             throw UserError("Missing required option --\(name).", helpTopic: topic)
         }
         return value

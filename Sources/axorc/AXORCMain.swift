@@ -294,6 +294,9 @@ extension AXORCCommand {
     }
 
     private mutating func apply(parsedValues: ParsedValues) throws {
+        if let name = CLIFrontend.blankOption(in: parsedValues) {
+            throw ValidationError("--\(name) requires a nonblank value.")
+        }
         self.debug = parsedValues.flags.contains("debug")
         self.verbose = parsedValues.flags.contains("verbose")
         self.stdin = parsedValues.flags.contains("stdin")

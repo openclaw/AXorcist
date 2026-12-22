@@ -23,7 +23,7 @@ enum AXApplicationTarget: Equatable, Sendable {
             self = .focused
             return
         }
-        guard !appIdentifier.isEmpty else {
+        guard !appIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw AXCommandTargetError.emptyApplicationIdentifier
         }
         self = appIdentifier == "focused" ? .focused : .identifier(appIdentifier)

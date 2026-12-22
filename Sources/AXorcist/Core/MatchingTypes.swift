@@ -14,7 +14,7 @@ public struct Criterion: Codable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.attribute = try container.decode(String.self, forKey: .attribute)
+        self.attribute = try container.decodeSelector(.attribute)
         self.value = try container.decode(String.self, forKey: .value)
         self.matchType = try container.decodeIfPresent(JSONPathHintComponent.MatchType.self, forKey: .matchType)
     }
@@ -124,17 +124,17 @@ public struct Locator: Codable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.matchAll = try container.decodeIfPresent(Bool.self, forKey: .matchAll)
-        self.criteria = try container.decodeIfPresent([Criterion].self, forKey: .criteria) ?? []
-        self.descendantCriteria = try container.decodeIfPresent([String: String].self, forKey: .descendantCriteria)
-        self.requireAction = try container.decodeIfPresent(String.self, forKey: .requireAction)
-        self.computedNameContains = try container.decodeIfPresent(String.self, forKey: .computedNameContains)
+        self.criteria = try container.decodeIfSupplied([Criterion].self, forKey: .criteria) ?? []
+        self.descendantCriteria = try container.decodeIfSupplied([String: String].self, forKey: .descendantCriteria)
+        self.requireAction = try container.decodeSelectorIfPresent(.requireAction)
+        self.computedNameContains = try container.decodeSelectorIfPresent(.computedNameContains)
         self.debugPathSearch = try container.decodeIfPresent(Bool.self, forKey: .debugPathSearch)
 
         // Preserve the published default Codable key as well as the CLI's snake-case decoding strategy.
         let pathContainer = try decoder.container(keyedBy: ConvertedPathCodingKeys.self)
-        self.rootElementPathHint = try container.decodeIfPresent(
+        self.rootElementPathHint = try container.decodeIfSupplied(
             [JSONPathHintComponent].self, forKey: .rootElementPathHint)
-            ?? pathContainer.decodeIfPresent([JSONPathHintComponent].self, forKey: .pathFromRoot)
+            ?? pathContainer.decodeIfSupplied([JSONPathHintComponent].self, forKey: .pathFromRoot)
     }
 
     // MARK: Public
@@ -162,5 +162,25 @@ public struct Locator: Codable, Sendable {
 
     private enum ConvertedPathCodingKeys: String, CodingKey {
         case pathFromRoot
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// Omission allows the default target. An explicit null must never select it.
+    func decodeIfSupplied<T: Decodable>(_ type: T.Type, forKey key: Key) throws -> T? {
+        self.contains(key) ? try self.decode(type, forKey: key) : nil
+    }
+
+    func decodeSelector(_ key: Key) throws -> String {
+        let value = try self.decode(String.self, forKey: key)
+        guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DecodingError.dataCorruptedError(
+                forKey: key, in: self, debugDescription: "Selector must not be blank.")
+        }
+        return value
+    }
+
+    func decodeSelectorIfPresent(_ key: Key) throws -> String? {
+        self.contains(key) ? try self.decodeSelector(key) : nil
     }
 }

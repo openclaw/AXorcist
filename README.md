@@ -117,7 +117,7 @@ dependencies: [
 
 ### Command Line Tool
 
-Install the signed, notarized universal CLI with Homebrew:
+Install the signed, notarized native CLI with Homebrew:
 
 ```bash
 brew install openclaw/tap/axorc
@@ -536,7 +536,7 @@ axorc raw --json '{"command_id":"mail-tree","command":"collectAll","application"
 
 Protocol commands are `ping`, `query`, `getAttributes`, `describeElement`, `getElementAtPoint`, `getFocusedElement`, `performAction`, `batch`, `observe`, `collectAll`, `stopObservation`, `isProcessTrusted`, `isAXFeatureEnabled`, `setFocusedValue`, and `extractText`. The reserved names `setNotificationHandler`, `removeNotificationHandler`, and `getElementDescription` decode but return a not-implemented error.
 
-Locators may contain `criteria`, `path_from_root`, or both; omitted `criteria` defaults to an empty list. Invalid payloads return a nonzero exit code and a JSON error with the failing field path. An application-not-found or Accessibility error means decoding succeeded and the command reached execution.
+A supplied locator needs at least one criterion or a nonempty `path_from_root`. The search engine cannot use `computed_name_contains`, `require_action` or `descendant_criteria` as standalone locators. A path-only locator can omit `criteria` or use an empty list. Invalid payloads return a nonzero exit code and a JSON error with the failing field path. An application-not-found or Accessibility error means decoding succeeded and the command reached execution.
 
 Input can come from standard input, a file, an argument, or the legacy root-level syntax:
 
@@ -579,6 +579,8 @@ echo '{
 The `ping` response identifies the input source in `message`. Both `--json` forms report `Input source: --json argument`.
 
 Existing invocations such as `axorc --stdin` and `axorc '{...}'` remain supported. Prefer the explicit `raw` subcommand in new scripts.
+
+Options that take a value reject empty and whitespace-only arguments, including repeated options. JSON application, PID and filter selectors must have a valid value when supplied. Omit both application and PID to target the focused app where supported. Text actions can still clear a field with an empty `action_value`.
 
 Long options also accept attached values, such as `axorc raw --json='{"command_id":"health","command":"ping"}'` or `axorc find --app Safari --title=-draft`. Extra positional arguments are rejected before command execution.
 
@@ -731,6 +733,6 @@ Please follow the main Peekaboo contributing guidelines and open pull requests a
 
 Run `swift test` for the safe suites and `make check` for formatting, linting, native API policy, dependency resolution, and packaging-mode checks. CI uses the tool versions pinned in `.github/workflows/ci.yml` and `scripts/install-validation-tools.sh`.
 
-All macOS CI and release jobs use GitHub's Apple Silicon `xcode-27` runner with Xcode 27.0 and its bundled Swift 6.4 toolchain; older Swift compilers cannot read this SDK's module interfaces. The package retains its Swift 6.2 tools declaration and macOS 14.0 deployment target. CI runs formatting, dependency-fixture and universal-packaging checks. Packaging and release verification execute Intel binaries under Rosetta and check both slices retain the macOS 14.0 deployment target. The repository's CodeQL workflow builds the Swift library and CLI with the bundled toolchain and also scans Python and Actions; it replaces GitHub's default setup.
+Swift CI and release jobs use GitHub's Apple Silicon `xcode-27` runner with Xcode 27.0 and its bundled Swift 6.4 toolchain; older Swift compilers cannot read this SDK's module interfaces. The package retains its Swift 6.2 tools declaration and macOS 14.0 deployment target. CI runs formatting, dependency-fixture and universal-packaging checks. Packaging and release verification execute Intel binaries under Rosetta and check both slices retain the macOS 14.0 deployment target. The repository's CodeQL workflow uses macOS 26 and Xcode 26.6 for Swift. It builds the Swift library and CLI with the bundled toolchain and also scans Python and Actions; it replaces GitHub's default setup.
 
 Automation suites are opt-in (`RUN_AUTOMATION_TESTS=true swift test`) and require Accessibility permission and an interactive desktop. They launch and manipulate TextEdit; use a disposable account or VM. Generate coverage for the selected suites with `swift test --enable-code-coverage`.

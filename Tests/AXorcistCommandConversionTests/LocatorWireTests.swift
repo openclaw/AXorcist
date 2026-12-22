@@ -5,6 +5,16 @@ import Testing
 
 @Suite("Locator wire contract")
 struct LocatorWireTests {
+    @Test
+    func `swift decoding preserves empty attribute values`() throws {
+        let exact = #"{"attribute":"AXValue","value":"","matchType":"exact"}"#
+        let criterion = try JSONDecoder().decode(Criterion.self, from: Data(exact.utf8))
+        #expect(criterion.value.isEmpty)
+        let filter = #"{"commandId":"q","command":"collectAll","filterCriteria":{"AXValue":""}}"#
+        let envelope = try JSONDecoder().decode(CommandEnvelope.self, from: Data(filter.utf8))
+        #expect(envelope.filterCriteria?["AXValue"]?.isEmpty == true)
+    }
+
     @Test(arguments: [false, true])
     func `Published path key survives both decoder strategies`(snakeCase: Bool) throws {
         let json = """
