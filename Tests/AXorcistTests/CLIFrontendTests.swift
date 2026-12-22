@@ -33,6 +33,64 @@ struct CLIFrontendTests {
         #expect(result.errorOutput?.isEmpty ?? true)
     }
 
+    @Test(arguments: ["help", "permissions", "tree", "find", "raw"])
+    func `subcommand help`(command: String) throws {
+        let result = try runAXORCCommand(arguments: [command, "--help"])
+        #expect(result.exitCode == 0)
+        #expect(result.output?.contains("USAGE:") == true)
+        #expect(result.errorOutput?.isEmpty ?? true)
+    }
+
+    @Test
+    func `blank options fail before lookup`() throws {
+        let app = "org.example.missing"
+        for (command, options) in [
+            ("tree", ["app", "role", "depth"]),
+            ("find", ["app", "role", "title", "identifier", "value", "attribute", "depth"]),
+            ("raw", ["file", "json", "timeout"]),
+        ] {
+            for name in options {
+                var arguments = [command]
+                if command != "raw", name != "app" { arguments += ["--app", app] }
+                if command == "find", name != "title" { arguments += ["--title", "fixture"] }
+                let flag = "--\(name)"
+                for suffix in [[flag], [flag, ""], [flag, " \t"], ["\(flag)="]] {
+                    let result = try runAXORCCommand(arguments: arguments + suffix)
+                    #expect(result.exitCode == 2)
+                    let diagnostic = command == "raw" ? result.output : result.errorOutput
+                    #expect(diagnostic?.contains(flag) == true)
+                }
+            }
+        }
+        let repeated = try runAXORCCommand(arguments: ["--file=", "--file", "missing.json"])
+        #expect(repeated.exitCode == 2)
+    }
+
+    @Test
+    func `raw selectors fail before batch dispatch`() throws {
+        for field in [
+            #""path_hint":null"#, #""path_hint":[]"#, #""attributes":[]"#,
+            #""locator":{"computed_name_contains":"Save"}"#, #""locator":{"require_action":"AXPress"}"#,
+            #""locator":{"descendant_criteria":{"AXRole":"AXButton"}}"#,
+            #""locator":{"criteria":[]}"#, #""locator":{}"#,
+            #""path_hint":[" "]"#, #""application":" ""#, #""application":null"#, #""pid":null"#,
+            #""locator":{"criteria":[{"attribute":"AXTitle","value":""}]}"#,
+            #""locator":{"path_from_root":[{"attribute":" ","value":"Back"}]}"#,
+            #""locator":null"#, #""locator":{"criteria":null}"#, #""locator":{"path_from_root":null}"#,
+            #""filter_criteria":{"AXRole":" "}"#, #""attributes":[" " ]"#,
+        ] {
+            let child = #"{"command_id":"write","command":"performAction","action_name":"AXPress",\#(field)}"#
+            let batch = #"{"command_id":"batch","command":"batch","sub_commands":[\#(child)]}"#
+            #expect(throws: DecodingError.self) {
+                try InputHandler.decodeCommands(from: Data(batch.utf8))
+            }
+        }
+        let limits = #"{"command_id":"query","command":"query","max_depth":null,"max_elements":null}"#
+        #expect(try InputHandler.decodeCommands(from: Data(limits.utf8)).count == 1)
+        let clear = #"{"command_id":"clear","command":"setFocusedValue","action_value":""}"#
+        #expect(try InputHandler.decodeCommands(from: Data(clear.utf8)).count == 1)
+    }
+
     @Test
     func `Unknown commands use usage exit status and stderr`() throws {
         let result = try runAXORCCommand(arguments: ["frobnicate"])

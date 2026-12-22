@@ -17,7 +17,61 @@ enum InputHandler {
     static func decodeCommands(from data: Data) throws -> [CommandEnvelope] {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(CommandInput.self, from: data).commands
+        let commands = try decoder.decode(CommandInput.self, from: data).commands
+        for command in commands {
+            try self.validateSelectors(in: command, path: "")
+        }
+        return commands
+    }
+
+    /// Swift callers can explicitly match empty attributes. CLI selectors may come from unset variables.
+    private static func validateSelectors(in command: CommandEnvelope, path: String) throws {
+        func check(_ value: String, _ field: String) throws {
+            guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw DecodingError.dataCorrupted(.init(
+                    codingPath: [(path + field).codingKey], debugDescription: "Selector must not be blank."))
+            }
+        }
+
+        if let locator = command.locator, locator.criteria.isEmpty, locator.rootElementPathHint?.isEmpty ?? true {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: [(path + "locator").codingKey],
+                debugDescription: "A locator requires criteria or a path_from_root."))
+        }
+        for (field, empty) in [
+            ("path_hint", command.pathHint?.isEmpty),
+            ("attributes", command.attributes?.isEmpty),
+            ("locator.path_from_root", command.locator?.rootElementPathHint?.isEmpty),
+        ] where empty == true {
+            throw DecodingError.dataCorrupted(.init(
+                codingPath: [(path + field).codingKey], debugDescription: "Selector must not be empty."))
+        }
+        for (index, hint) in (command.pathHint ?? []).enumerated() {
+            try check(hint, "path_hint[\(index)]")
+        }
+        for (index, criterion) in (command.locator?.criteria ?? []).enumerated() {
+            try check(criterion.value, "locator.criteria[\(index)].value")
+        }
+        for (index, step) in (command.locator?.rootElementPathHint ?? []).enumerated() {
+            try check(step.value, "locator.path_from_root[\(index)].value")
+        }
+        for (field, filters) in [
+            ("filter_criteria", command.filterCriteria),
+            ("locator.descendant_criteria", command.locator?.descendantCriteria),
+        ] {
+            guard let filters else { continue }
+            guard !filters.isEmpty else {
+                throw DecodingError.dataCorrupted(.init(
+                    codingPath: [(path + field).codingKey], debugDescription: "Filters must not be empty."))
+            }
+            for (key, value) in filters {
+                try check(key, field)
+                try check(value, field)
+            }
+        }
+        for (index, child) in (command.subCommands ?? []).enumerated() {
+            try self.validateSelectors(in: child, path: "\(path)sub_commands[\(index)].")
+        }
     }
 
     static func parseInput(

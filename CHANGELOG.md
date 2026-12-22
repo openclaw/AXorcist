@@ -4,6 +4,10 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Reject blank command-line values and invalid JSON selectors before reading files or accessing applications, including inside batches.
+- Show help successfully for `axorc help --help`.
+
 ## [0.2.6] - 2026-12-21
 
 **Highlights:** Ping replies now identify JSON input correctly for both `--json VALUE` and `--json=VALUE`.

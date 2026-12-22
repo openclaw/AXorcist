@@ -31,7 +31,7 @@ jobs:
       matrix:
         include:
           - language: swift
-            runner: xcode-27
+            runner: macos-26
             build-mode: manual
           - language: python
             runner: ubuntu-24.04
@@ -47,7 +47,7 @@ jobs:
         if: matrix.language == 'swift'
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: "27.0"
+          xcode-version: "26.6"
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
@@ -57,8 +57,7 @@ jobs:
 
       - name: Build Swift library and CLI
         if: matrix.language == 'swift'
-        # CodeQL's tracer cannot spawn macOS 27's arm64e-only sandbox-exec.
-        run: swift build --disable-sandbox
+        run: swift build
 
       - name: Analyze
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
