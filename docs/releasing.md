@@ -18,7 +18,7 @@ gh workflow run release.yml --repo openclaw/AXorcist --ref main -f version=X.Y.Z
 ```
 
 Dispatch is rehearsal-only and defaults to `dry_run: true`; false is rejected.
-The rehearsal runs the shared `release-source@v1` protected-source, version,
+The rehearsal runs the pinned shared `release-source` protected-source, version,
 changelog and exact-push-CI gates, builds the universal CLI, signs and notarizes
 all archives, then independently checks them on Apple Silicon and Intel.
 It creates no tag, GitHub Release, or Homebrew dispatch. An existing release for
@@ -43,10 +43,10 @@ release. Keep networking enabled for standalone executable notarization checks.
 
 ## Why a repository-owned binary workflow
 
-The current `release-swift-cli@v1` requires an imsg-specific helper dylib and Linux
+The current shared `release-swift-cli` workflow requires an imsg-specific helper dylib and Linux
 archive, has no no-publish rehearsal input, and cannot retain this project's
 three established versioned macOS archives. AXorcist is macOS-only and has no
-helper dylib. Its workflow therefore reuses `release-source@v1` for the shared
+helper dylib. Its workflow therefore reuses a full-SHA pin of `release-source` for the shared
 source gate and owns only the required binary signing, verification and tap
 handoff. Actions are SHA-pinned and write/signing credentials are isolated from
 build and verifier jobs. No npm or Sparkle channel exists.
