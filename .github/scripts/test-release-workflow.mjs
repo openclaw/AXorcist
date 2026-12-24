@@ -61,7 +61,7 @@ test('live tags must be annotated, unpublished and on protected main', async () 
 });
 test('shared gate verifies signed tags and exact push CI; dry path cannot publish', () => {
   const source = workflow.jobs['source-proof'];
-  assert.match(source.uses, /release-source.yml@v1$/);
+  assert.match(source.uses, /^openclaw\/release-workflows\/\.github\/workflows\/release-source\.yml@[0-9a-f]{40}$/);
   assert.equal(source.with.dry_run, true);
   assert.equal(source.with['require-signed-tag'], true);
   assert.equal(source.with['strict-checks'], true);
