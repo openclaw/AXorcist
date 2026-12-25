@@ -69,7 +69,7 @@ jobs:
       checks: read
       contents: write
       statuses: read
-    uses: openclaw/release-workflows/.github/workflows/release-source.yml@e8219d04aef4d5ce2257d8adb1625da9b6de3339 # v1.15.0
+    uses: openclaw/release-workflows/.github/workflows/release-source.yml@647e723d6e55a329614665b2d0ace005aace7ad1
     with:
       version: ${{ needs.resolve.outputs.version }}
       dry_run: true
