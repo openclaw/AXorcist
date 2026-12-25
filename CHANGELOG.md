@@ -4,6 +4,9 @@ All notable changes to AXorcist will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- Wait seven days before Dependabot proposes routine Swift and GitHub Actions dependency updates.
+
 ## [0.2.7] - 2026-12-22
 
 **Highlights:** `axorc` now rejects blank options and invalid selectors before they can target an unintended file or application.
